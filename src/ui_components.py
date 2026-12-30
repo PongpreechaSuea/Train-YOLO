@@ -637,7 +637,6 @@ def render_topbar() -> str:
       <summary class="sp-pill" aria-label="วิธีใช้และคีย์ลัด">ⓘ วิธีใช้</summary>
       <div class="sp-info-panel">
         <p>คลิกเพื่อเพิ่มจุด · ลากจุดเดิมเพื่อย้าย · งานตีกรอบลากคลุมวัตถุได้เลย</p>
-        <p>กระดูกสันหลัง: ไล่จาก L1 ถึง L5 ข้อละ 4 จุด บนซ้าย → บนขวา → ล่างซ้าย → ล่างขวา</p>
         {render_shortcut_bar()}
       </div>
     </details>

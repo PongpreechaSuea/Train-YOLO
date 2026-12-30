@@ -226,7 +226,8 @@ def import_images_to_raw(
         raise SpineValidationError("ตำแหน่งโฟลเดอร์ปลายทางไม่ถูกต้อง")
 
     if classes:
-        old = read_classes(dest)
+        names_file = dest / "classes.txt"
+        old = read_classes(dest) if names_file.is_file() else []
         if old and classes[: len(old)] != old:
             raise SpineValidationError(f"โฟลเดอร์นี้ใช้ชื่อ {', '.join(old)} อยู่ เพิ่มชื่อใหม่ได้แค่ต่อท้าย")
         if len(set(classes)) != len(classes):

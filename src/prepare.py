@@ -1,5 +1,5 @@
 """สร้างชุดข้อมูล YOLO แบ่ง train/val จาก .jpg + .csv (กระดูกสันหลัง)
-หรือ .jpg + .txt แบบ YOLO เมื่อโฟลเดอร์มี classes.txt"""
+หรือ .jpg + .txt แบบ YOLO (ชื่อชนิดอยู่ใน classes.txt)"""
 import argparse
 import csv
 import json
@@ -31,11 +31,14 @@ def to_labels(csv_path):
     return "\n".join(lines) + "\n"
 
 
+DEFAULT_CLASSES = ["object"]
+
+
 def read_classes(folder):
-    """ชื่อวัตถุจาก classes.txt (บรรทัดละชื่อ) ไม่มีไฟล์ = งานกระดูกสันหลัง"""
+    """ชื่อวัตถุจาก classes.txt (บรรทัดละชื่อ) · [] = งานกระดูกสันหลัง (มีแต่ .csv)"""
     path = Path(folder) / "classes.txt"
     if not path.is_file():
-        return []
+        return [] if any(Path(folder).glob("*.csv")) else list(DEFAULT_CLASSES)
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 

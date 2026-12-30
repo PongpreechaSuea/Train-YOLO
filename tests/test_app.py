@@ -194,11 +194,12 @@ def test_drag_gestures() -> None:
 
 def test_general_box_mode() -> None:
     from boxes import read_boxes, render_boxes, write_boxes
-    from prepare import prepare
+    from prepare import prepare, read_classes
 
     with tempfile.TemporaryDirectory() as tmp:
         raw, out = Path(tmp) / "raw", Path(tmp) / "out"
         raw.mkdir()
+        assert read_classes(raw) == ["object"]  # ค่าเริ่มต้น = ทั่วไป
         classes = ["แมว", "หมา"]
         (raw / "classes.txt").write_text("แมว\nหมา\n", encoding="utf-8")
         points = [(0.5, 0.6, 1), (0.1, 0.2, 1)]  # คลิกมุมล่างขวาก่อนก็ได้

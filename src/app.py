@@ -392,15 +392,15 @@ def build() -> gr.Blocks:
                             undo_btn = gr.Button("↩ ย้อนจุด (Z)", size="sm", elem_id="btn-undo")
                             clear_btn = gr.Button("ล้างรูปนี้", size="sm", variant="stop")
 
-                        with gr.Accordion("เริ่มงานใหม่ / เพิ่มรูป", open=False):
+                        with gr.Accordion("เริ่มงานใหม่ / เพิ่มรูป", open=not list_raw_folders()):
                             class_text = gr.Textbox(
                                 label="สิ่งที่อยากให้หา (คั่นด้วย ,)",
-                                placeholder="เช่น แมว, หมา  (เว้นว่าง = กระดูกสันหลัง L1–L5)",
+                                placeholder="เช่น แมว, หมา  (เว้นว่าง = object)",
                             )
                             new_folder = gr.Textbox(
                                 "my_objects",
                                 label="ตั้งชื่อโฟลเดอร์ (ภาษาอังกฤษ)",
-                                placeholder="เช่น my_objects หรือ LA",
+                                placeholder="เช่น my_objects",
                             )
                             upload = gr.File(
                                 file_count="multiple",
