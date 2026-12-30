@@ -1,6 +1,8 @@
-"""แปลง BUU-LSPINE (.jpg + .csv) เป็นชุดข้อมูล YOLO แบ่ง train/val"""
+"""สร้างชุดข้อมูล YOLO แบ่ง train/val จาก .jpg + .csv (กระดูกสันหลัง)
+หรือ .jpg + .txt แบบ YOLO เมื่อโฟลเดอร์มี classes.txt"""
 import argparse
 import csv
+import json
 import random
 import shutil
 from pathlib import Path
@@ -29,19 +31,55 @@ def to_labels(csv_path):
     return "\n".join(lines) + "\n"
 
 
+def read_classes(folder):
+    """ชื่อวัตถุจาก classes.txt (บรรทัดละชื่อ) ไม่มีไฟล์ = งานกระดูกสันหลัง"""
+    path = Path(folder) / "classes.txt"
+    if not path.is_file():
+        return []
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def yolo_rows(txt_path, class_count):
+    rows = []
+    for line in Path(txt_path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split()
+        if len(parts) != 5:
+            raise ValueError("แต่ละบรรทัดต้องมี class x y w h")
+        cls, values = int(parts[0]), [float(v) for v in parts[1:]]
+        if not 0 <= cls < class_count or not all(0 <= v <= 1 for v in values):
+            raise ValueError("class หรือพิกัดอยู่นอกช่วง")
+        rows.append((cls, *values))
+    return rows
+
+
+def labels_for(image_path, classes):
+    """ข้อความ label แบบ YOLO ของรูปหนึ่งใบ"""
+    image_path = Path(image_path)
+    if not classes:
+        return to_labels(image_path.with_suffix(".csv"))
+    rows = yolo_rows(image_path.with_suffix(".txt"), len(classes))
+    if not rows:
+        raise ValueError("ไม่มีข้อมูลกรอบ")
+    return "".join(f"{c} {x:.6f} {y:.6f} {w:.6f} {h:.6f}\n" for c, x, y, w, h in rows)
+
+
 def prepare(raw, out, val_ratio=0.2, seed=42):
     raw, out = Path(raw), Path(out).resolve()
     if out.exists():
         raise SystemExit(f"{out} มีอยู่แล้ว ลบก่อนหรือใช้ --out อื่น (กัน train/val ปนกัน)")
 
+    classes = read_classes(raw)
+    names = classes or NAMES
     samples = []
     for img in sorted(raw.glob("*.jpg")):
         try:
-            samples.append((img, to_labels(img.with_suffix(".csv"))))
+            samples.append((img, labels_for(img, classes)))
         except (OSError, ValueError) as e:
             print(f"ข้าม {img.name}: {e}")
     if len(samples) < 2:
-        raise SystemExit(f"พบคู่ .jpg/.csv ที่ใช้ได้ไม่ถึง 2 คู่ใน {raw}")
+        raise SystemExit(f"พบรูปที่มี label ใช้ได้ไม่ถึง 2 รูปใน {raw}")
 
     random.Random(seed).shuffle(samples)
     n_val = max(1, round(len(samples) * val_ratio))
@@ -54,7 +92,7 @@ def prepare(raw, out, val_ratio=0.2, seed=42):
 
     (out / "data.yaml").write_text(
         f"path: '{out.as_posix()}'\ntrain: images/train\nval: images/val\n"
-        f"nc: {len(NAMES)}\nnames: {NAMES}\n",
+        f"nc: {len(names)}\nnames: {json.dumps(names, ensure_ascii=False)}\n",
         encoding="utf-8",
     )
     print(f"train {len(samples) - n_val} / val {n_val} -> {out / 'data.yaml'}")
